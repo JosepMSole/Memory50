@@ -2,9 +2,13 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>MEMORY50 v2.1</title>
-    <meta name="memory50-version" content="2.1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#07070c" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>MEMORY50 v2.2</title>
+    <meta name="memory50-version" content="2.2" />
     <link rel="icon" href="ICO.ico" type="image/x-icon" />
     <style>
 :root{
@@ -313,7 +317,7 @@ body.isMobile .cardFace{box-shadow:none}
   background:
     radial-gradient(circle at 30% 20%, rgba(165,255,251,.22), transparent 45%),
     radial-gradient(circle at 80% 75%, rgba(255,77,109,.18), transparent 42%),
-    url('assets/CARDBACK.jpg') center/cover no-repeat;
+    url('assets/cardback.jpg') center/cover no-repeat;
 }
 
 .cardBack{
@@ -404,7 +408,7 @@ body.isMobile .menu::before{
   position:absolute;
   inset:0;
   z-index:0;
-  background:center/cover no-repeat url("assets/memory50_framebgmenu.jpg");
+  background:center/cover no-repeat url("assets/mobile/memory50_framebgmenu.jpg");
   transform:scale(1.08);
   filter:contrast(1.05) saturate(1.05);
   animation:mobileMenuBg 6.5s ease-in-out infinite;
@@ -850,7 +854,7 @@ body.isMobile .discoverLine{display:block; width:100%; text-align:center; line-h
   z-index:3;
   opacity:0;
   pointer-events:none;
-  background:center/cover no-repeat url("assets/disturbinggames_frameintroV.jpg");
+  background:center/cover no-repeat url("assets/mobile/disturbinggames_frameintroV.jpg");
   transform:scale(1.06);
   filter:contrast(1.08) saturate(1.05);
 }
@@ -1047,7 +1051,252 @@ body::before{animation:bgDriftV21 12s ease-in-out infinite alternate;will-change
   .posterViewer.isOpen,.posterViewerImg{animation:none!important}
 }
 
-    </style>
+    
+/* =====================================================================
+   v2.2 - SMARTPHONE / TABLET (igual que index v1.4)
+   Todo va bajo body.isMobile (lo pone game.js en dispositivos tactiles),
+   asi que la version desktop no cambia.
+   ===================================================================== */
+
+/* -- Tacto: sin zoom por doble toque, sin resaltado azul, sin menu de "guardar imagen" -- */
+body.isMobile{
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+body.isMobile button,
+body.isMobile a,
+body.isMobile .card{
+  touch-action:manipulation;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+body.isMobile .board,
+body.isMobile .hud,
+body.isMobile .timerWrap{
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+body.isMobile .card img,
+body.isMobile .muralTile img{
+  pointer-events:none;
+  -webkit-user-drag:none;
+}
+
+/* Safari iOS necesita el prefijo para que el giro 3D de las cartas no se vea "a traves" */
+.cardFace{-webkit-backface-visibility:hidden}
+body.isMobile .cardInner{-webkit-transform-style:preserve-3d}
+
+/* -- Pantalla de juego: ocupa exactamente la pantalla, sin scroll -- */
+html:has(body.isMobile:not(.hasMenu)){overscroll-behavior:none}
+body.isMobile:not(.hasMenu){
+  height:100vh;
+  height:100dvh;
+  overflow:hidden;
+  overscroll-behavior:none;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  grid-template-areas:
+    "hud"
+    "status"
+    "main"
+    "timer"
+    "controls";
+  padding:
+    0
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+body.isMobile:not(.hasMenu) > .hud{grid-area:hud;position:relative;padding-top:calc(8px + env(safe-area-inset-top, 0px))}
+body.isMobile:not(.hasMenu) > .status{grid-area:status}
+body.isMobile:not(.hasMenu) > main{
+  grid-area:main;
+  min-height:0;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:8px 10px;
+}
+body.isMobile:not(.hasMenu) > .timerWrap{grid-area:timer}
+body.isMobile:not(.hasMenu) > .bottomControls{
+  grid-area:controls;
+  position:static;
+  padding:6px 10px 10px;
+}
+
+body.isMobile .hud{padding:8px 12px}
+body.isMobile .hudLogo{width:min(220px, 52vw)}
+body.isMobile .hudLeft .meta{margin-top:2px;font-size:15px}
+body.isMobile .status{padding:4px 10px 0;font-size:14px;min-height:0}
+
+/* Tablero: tamano de carta calculado por game.js para que quepa todo */
+body.isMobile .board{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-content:center;
+  gap:var(--gap, 8px);
+  width:calc(var(--cols, 4) * var(--cardSize, 80px) + (var(--cols, 4) - 1) * var(--gap, 8px));
+  max-width:100%;
+  margin:0 auto;
+}
+body.isMobile .card{
+  flex:0 0 auto;
+  width:var(--cardSize, 80px);
+  height:var(--cardSize, 80px);
+  aspect-ratio:auto;
+}
+body.isMobile{--cardRadius:12px}
+
+/* Version movil de las imagenes del reverso */
+body.isMobile .cardFront{
+  background:
+    radial-gradient(circle at 30% 20%, rgba(165,255,251,.22), transparent 45%),
+    radial-gradient(circle at 80% 75%, rgba(255,77,109,.18), transparent 42%),
+    url('assets/mobile/cardback.jpg') center/cover no-repeat;
+}
+
+/* Brillo al hacer pareja: igual de visible, pero mas ligero para el movil */
+body.isMobile .card.matchGlow .cardFace{animation:matchGlowMobile 1s ease-out}
+@keyframes matchGlowMobile{
+  0%{box-shadow:0 0 0 0 rgba(165,255,251,0)}
+  18%{box-shadow:0 0 0 4px rgba(165,255,251,1), 0 0 34px 10px rgba(110,168,254,.9)}
+  70%{box-shadow:0 0 0 3px rgba(110,168,254,1), 0 0 26px 8px rgba(165,255,251,.6)}
+  100%{box-shadow:0 0 0 0 rgba(165,255,251,0)}
+}
+
+/* Cronometro + botones inferiores */
+body.isMobile .timerWrap{padding:2px 10px}
+body.isMobile .timer{font-size:clamp(24px, 7vw, 38px);padding:4px 14px;border-radius:14px}
+body.isMobile .bottomControls .btn{
+  min-height:44px;
+  min-width:120px;
+  font-size:15px;
+}
+
+/* El hover se queda "pegado" tras un toque: lo neutralizamos en tactil */
+body.isMobile .btn:hover{background:rgba(17,18,37,.92)}
+body.isMobile .btnGold,
+body.isMobile .btnGold:hover{background:linear-gradient(180deg, rgba(255,215,92,.98), rgba(214,149,18,.98))}
+body.isMobile .btnBlue,
+body.isMobile .btnBlue:hover{background:linear-gradient(180deg, rgba(78,172,255,.98), rgba(30,86,240,.98))}
+body.isMobile .muralTile:not(.isLocked):hover{transform:none;box-shadow:none}
+body.isMobile .btn:active,
+body.isMobile .muralTile:active{filter:brightness(1.15)}
+
+/* -- Movil en horizontal (pantalla baja): todo en una fila arriba y el tablero debajo -- */
+@media (orientation:landscape) and (max-height:560px){
+  body.isMobile:not(.hasMenu){
+    grid-template-columns:minmax(0,1fr) auto auto;
+    grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:
+      "hud timer controls"
+      "main main main";
+    padding-top:env(safe-area-inset-top, 0px);
+  }
+  body.isMobile:not(.hasMenu) > .status{display:none}
+  body.isMobile:not(.hasMenu) > .hud{padding:6px 10px;border-bottom:0;background:transparent;backdrop-filter:none}
+  body.isMobile .hudLeft{flex-direction:row;justify-content:flex-start;gap:12px}
+  body.isMobile .hudLogo{width:auto;height:34px}
+  body.isMobile .hudLeft .meta{margin-top:0;font-size:14px;flex-wrap:nowrap;white-space:nowrap}
+  body.isMobile:not(.hasMenu) > .timerWrap{padding:6px 6px;align-items:center}
+  body.isMobile .timer{font-size:22px;padding:4px 10px}
+  body.isMobile:not(.hasMenu) > .bottomControls{padding:6px 10px 6px 4px;align-items:center}
+  body.isMobile .bottomControls .btn{min-width:0;min-height:40px;font-size:13px}
+  body.isMobile:not(.hasMenu) > main{padding:4px 10px 8px}
+  body.isMobile:not(.hasMenu)::before{filter:saturate(1.02) contrast(1.08) brightness(.46)}
+}
+
+/* -- Menu: siempre cabe (con scroll si la pantalla es muy baja) -- */
+body.isMobile .menu{
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  align-items:safe center;
+  padding:
+    calc(16px + env(safe-area-inset-top, 0px))
+    calc(14px + env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(14px + env(safe-area-inset-left, 0px));
+}
+body.isMobile .menu::before{position:fixed}
+body.isMobile .menuVignette{position:fixed}
+body.isMobile .menuCard{padding:16px;width:min(480px, 100%);flex-shrink:0;margin:auto 0}
+body.isMobile .menuButtons{gap:10px}
+body.isMobile .menuButtons .btnBig{min-height:50px;font-size:17px;padding:12px 14px}
+body.isMobile .menuStatus{font-size:11px;letter-spacing:.8px}
+@media (orientation:landscape) and (max-height:560px){
+  body.isMobile .logoTitle{width:min(300px, 60%)}
+  body.isMobile .menuButtons{display:grid;grid-template-columns:1fr 1fr}
+  body.isMobile .menuButtons .discoverLink{grid-column:1 / -1}
+  body.isMobile .menuButtons .discoverLine{display:inline;width:auto}
+  body.isMobile .menuButtons .discoverLink{flex-direction:row;gap:6px}
+}
+
+/* iOS no permite cambiar el volumen desde la web: dejamos solo el boton de silencio */
+body.isIOS .volumeSlider{display:none}
+body.isMobile .audioIcon{width:46px;height:42px;font-size:18px}
+body.isMobile .volumeSlider{height:32px}
+
+/* -- Ventanas (Como jugar, Mural, Regalo) -- */
+body.isMobile .modal{
+  padding:
+    calc(12px + env(safe-area-inset-top, 0px))
+    calc(12px + env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
+    calc(12px + env(safe-area-inset-left, 0px));
+}
+body.isMobile .modalCard{
+  max-height:100%;
+  display:flex;
+  flex-direction:column;
+  padding:12px;
+}
+body.isMobile .modalBody{
+  max-height:none;
+  flex:1 1 auto;
+  min-height:0;
+  overscroll-behavior:contain;
+}
+body.isMobile .iconBtn{width:44px;height:44px}
+body.isMobile .modalFooter .btn{min-height:46px;min-width:140px}
+body.isMobile .muralGrid{gap:6px}
+body.isMobile .muralTile{border-radius:10px}
+body.isMobile .muralTile .lockTag{font-size:7px;letter-spacing:.4px;padding:3px 2px;text-align:center}
+@media (orientation:landscape) and (max-height:560px){
+  body.isMobile .muralGrid{grid-template-columns:repeat(10, minmax(0, 1fr))}
+}
+
+/* -- Pantalla de nivel completado -- */
+body.isMobile .completeOverlay{
+  padding:
+    calc(12px + env(safe-area-inset-top, 0px))
+    calc(12px + env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
+    calc(12px + env(safe-area-inset-left, 0px));
+}
+body.isMobile .completeCard{
+  max-height:100%;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  padding:16px 14px 14px;
+}
+body.isMobile .completeBtns{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+body.isMobile .completeBtn{min-height:50px}
+body.isMobile .finalMessage{font-size:15px}
+@media (orientation:landscape) and (max-height:560px){
+  body.isMobile .completeLogo{width:min(300px, 60%)}
+}
+@media (orientation:landscape) and (max-height:560px){
+  body.isMobile .menuButtons #howBtn:has(+ #secretBtn[style*="none"]){grid-column:1 / -1}
+}
+
+</style>
 
     <!-- Fun + horror/sci-fi typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1075,9 +1324,6 @@ body::before{animation:bgDriftV21 12s ease-in-out infinite alternate;will-change
     </div>
 
     <!-- Desktop-only lock (shown on mobile after INICIAR) -->
-    <div id="desktopOnlyOverlay" class="desktopOnlyOverlay" aria-hidden="true" style="display:none">
-      <img class="desktopOnlyImg" src="assets/EXCLUSIVO_DESKTOP.jpg" alt="Exclusivo Desktop" />
-    </div>
 
     <!-- Floating particles layer -->
     <canvas id="particles" class="particles" aria-hidden="true"></canvas>
@@ -1099,7 +1345,7 @@ body::before{animation:bgDriftV21 12s ease-in-out infinite alternate;will-change
       <div class="menuVignette" aria-hidden="true"></div>
 
       <div class="menuCard">
-        <img class="logoTitle" src="assets/logomemory50.png" alt="MEMORY50" />
+        <picture><source media="(hover: none) and (pointer: coarse)" srcset="assets/mobile/logomemory50.png" /><img class="logoTitle" src="assets/logomemory50.png" alt="MEMORY50" /></picture>
 
         <div class="menuButtons">
           <button id="playBtn" type="button" class="btn btnBig btnGold" disabled>JUGAR</button>
@@ -1189,7 +1435,7 @@ body::before{animation:bgDriftV21 12s ease-in-out infinite alternate;will-change
         </div>
         <div class="modalBody">
           <ol>
-            <li>Haz clic en dos cartas para GIRARLAS.</li>
+            <li id="howFirstStep">Haz clic en dos cartas para GIRARLAS.</li>
             <li>Si son iguales, se quedan descubiertas.</li>
             <li>Encuentra las 5 parejas para pasar al siguiente nivel.</li>
             <li>Completa los 10 niveles y ¡consigue un regalo exclusivo!</li>
@@ -1205,7 +1451,7 @@ body::before{animation:bgDriftV21 12s ease-in-out infinite alternate;will-change
 
     <header id="hud" class="hud" aria-live="polite">
       <div class="hudLeft">
-        <img class="hudLogo" src="assets/logomemory50.png" alt="MEMORY50" />
+        <picture><source media="(hover: none) and (pointer: coarse)" srcset="assets/mobile/logomemory50.png" /><img class="hudLogo" src="assets/logomemory50.png" alt="MEMORY50" /></picture>
         <div class="meta">
           <span>NIVEL <strong id="levelLabel">1</strong>/10</span>
           <span class="dot">•</span>
@@ -1234,7 +1480,7 @@ body::before{animation:bgDriftV21 12s ease-in-out infinite alternate;will-change
     <div id="completeOverlay" class="completeOverlay" aria-hidden="true">
       <div class="completeBackdrop"></div>
       <div class="completeCard" role="dialog" aria-label="Nivel completado">
-        <img id="completeLogo" class="completeLogo" src="assets/complete.png" alt="Completado" />
+        <picture><source id="completeLogoMobile" media="(hover: none) and (pointer: coarse)" srcset="assets/mobile/complete.png" /><img id="completeLogo" class="completeLogo" src="assets/complete.png" alt="Completado" /></picture>
         <div id="finalMessage" class="finalMessage" style="display:none"></div>
         <div id="totalTime" class="totalTime" style="display:none"></div>
         <div class="completeBtns">
@@ -1280,7 +1526,6 @@ const introStartBtn = document.getElementById('introStartBtn');
 const introVideo = document.getElementById('introVideo');
 const introMobileFrame = document.getElementById('introMobileFrame');
 const introHint = document.getElementById('introHint');
-const desktopOnlyOverlay = document.getElementById('desktopOnlyOverlay');
 
 // Menu background video
 const menuVideo = document.getElementById('menuVideo');
@@ -1333,24 +1578,60 @@ const SECRET_GIFT_LINK = 'https://www.disturbingstories.com/050_nk64.html';
 // ---------------------------
 // Device detection (smartphone)
 // ---------------------------
-function detectSmartphone() {
-  // Heuristica simple y estable: pantalla pequena + puntero "coarse".
-  // Evitamos depender solo del userAgent.
+function detectIOS() {
   try {
-    const small = window.matchMedia('(max-width: 900px)').matches;
-    const coarse = window.matchMedia('(pointer: coarse)').matches;
-    const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    // Fallback por userAgent (algunos navegadores reportan mal pointer/coarse)
-    const ua = (navigator.userAgent || '').toLowerCase();
-    const uaMobile = /(iphone|ipod|android|mobile|windows phone)/.test(ua);
-    return (small && (coarse || touch || uaMobile));
+    const ua = navigator.userAgent || '';
+    // iPadOS se presenta como "Macintosh" pero con pantalla tactil.
+    return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   } catch (_) {
     return false;
   }
 }
 
+function detectSmartphone() {
+  // v1.3: "movil" = cualquier dispositivo cuyo puntero principal es el dedo
+  // (moviles y tablets, en vertical u horizontal), sin depender del ancho.
+  // Un portatil con pantalla tactil sigue contando como desktop (su puntero principal es el raton).
+  try {
+    const touchPrimary = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    const ua = (navigator.userAgent || '').toLowerCase();
+    const uaMobile = /(iphone|ipod|ipad|android|mobile|windows phone)/.test(ua);
+    return touchPrimary || uaMobile || detectIOS();
+  } catch (_) {
+    return false;
+  }
+}
+
+const isIOS = detectIOS();
 const isSmartphone = detectSmartphone();
 try { document.body.classList.toggle('isMobile', isSmartphone); } catch (_) {}
+try { document.body.classList.toggle('isIOS', isIOS); } catch (_) {}
+
+// Assets: en movil usamos versiones ligeras de /assets/mobile (si existen).
+const MOBILE_DIR = 'assets/mobile/';
+const CARDBACK_SRC = isSmartphone ? `${MOBILE_DIR}cardback.jpg` : 'assets/cardback.jpg';
+function uiAsset(name) {
+  return isSmartphone ? `${MOBILE_DIR}${name}` : `assets/${name}`;
+}
+
+// Movil: no descargamos los videos de intro/menu (no se usan y pesan varios MB).
+if (isSmartphone) {
+  ['introVideo', 'menuVideo'].forEach((id) => {
+    try {
+      const v = document.getElementById(id);
+      if (!v) return;
+      v.removeAttribute('autoplay');
+      v.preload = 'none';
+      v.querySelectorAll('source').forEach((s) => s.remove());
+      v.removeAttribute('src');
+      v.load();
+    } catch (_) {}
+  });
+  try {
+    const step = document.getElementById('howFirstStep');
+    if (step) step.textContent = 'Toca dos cartas para GIRARLAS.';
+  } catch (_) {}
+}
 
 // Copy adjustments for smartphone vs desktop UI
 try {
@@ -1359,6 +1640,7 @@ try {
     if (introHint) introHint.style.display = 'none';
   }
 } catch (_) {}
+
 
 
 function openSecretGift(){
@@ -1684,7 +1966,7 @@ function renderMural(pool) {
     const img = document.createElement('img');
     img.alt = isUnlocked ? `Imagen ${code}` : 'Bloqueado';
     img.loading = 'lazy';
-    img.src = isUnlocked ? src : 'assets/CARDBACK.jpg';
+    img.src = isUnlocked ? src : CARDBACK_SRC;
     tile.appendChild(img);
 
     const badge = document.createElement('div');
@@ -1775,6 +2057,8 @@ let gameRunTrack = null;
 function applyVolumeTo(audio) {
   if (!audio) return;
   audio.volume = isMuted ? 0 : masterVolume;
+  // iOS ignora .volume: en movil silenciamos tambien con .muted
+  if (isSmartphone) audio.muted = isMuted || masterVolume === 0;
 }
 
 function updateMuteIcon() {
@@ -2023,23 +2307,20 @@ function startIntroPlayback() {
   // Smartphone: no reproducimos el videointro.
   // El objetivo es: 1) desbloquear audio con el gesto del usuario, 2) avanzar SIEMPRE al menú.
   if (isSmartphone) {
-    // v1.1: La app es EXCLUSIVA PARA DESKTOP.
-    // Tras pulsar INICIAR en un dispositivo mobile, mostramos una imagen a pantalla completa
-    // y bloqueamos cualquier interaccion.
-    tryStartAudio();
-    stopAllBgm();
-    try { introVideo?.pause(); } catch (_) {}
-    try { menuVideo?.pause(); } catch (_) {}
-    try { introGate?.style && (introGate.style.display = 'none'); } catch (_) {}
-    try {
-      if (desktopOnlyOverlay) {
-        desktopOnlyOverlay.style.display = 'flex';
-        desktopOnlyOverlay.setAttribute('aria-hidden', 'false');
-        // impedir scroll/gestos
-        document.documentElement.style.overflow = 'hidden';
-        document.body.style.overflow = 'hidden';
-      }
-    } catch (_) {}
+    // v1.3: en movil no hay video de intro. Mostramos la imagen de intro animada (2s)
+    // y pasamos al menu. Este toque desbloquea el audio: arrancamos ya la musica del menu
+    // dentro del gesto (iOS/Android solo permiten play() durante un toque).
+    audioUnlocked = true;
+    try { gameBgm?.pause(); } catch (_) {}
+    playMenuMusic();
+    try { introGate?.classList.add('isPlaying'); } catch (_) {}
+    try { introMobileFrame?.classList.add('isActive'); } catch (_) {}
+    window.setTimeout(() => {
+      try { introMobileFrame?.classList.remove('isActive'); } catch (_) {}
+      try { introGate?.classList.remove('isPlaying'); } catch (_) {}
+      hideIntroGate();
+      showMenu();
+    }, 2000);
     return;
   }
 
@@ -2146,6 +2427,8 @@ function hideMenu() {
   // Pause menu music/video when playing
   try { menuBgm?.pause(); } catch (_) {}
   try { menuVideo?.pause(); } catch (_) {}
+
+  layoutMobileBoard();
 }
 
 function updateHud() {
@@ -2212,6 +2495,9 @@ function startLevel(levelIndex) {
   } else {
     document.documentElement.style.setProperty('--levelBg', 'none');
   }
+
+  layoutMobileBoard();
+  if (isSmartphone) preloadLevelImages(levelIndex + 1);
 }
 
 let gameCompletedEventSent = false;
@@ -2236,7 +2522,7 @@ function showCompleteOverlay(isLast, totalMs = 0) {
   completeOverlay.setAttribute('aria-hidden', 'false');
 
   // Default (non-final) visuals
-  if (completeLogo) completeLogo.src = 'assets/complete.png';
+  setCompleteLogo('complete.png');
   if (finalMessage) finalMessage.style.display = 'none';
   if (totalTimeEl) totalTimeEl.style.display = 'none';
   if (completeMenuBtn) completeMenuBtn.style.display = 'none';
@@ -2248,7 +2534,7 @@ function showCompleteOverlay(isLast, totalMs = 0) {
     completeNextBtn.textContent = 'SIGUIENTE NIVEL';
   } else {
     // FINAL: different logo + message + total time + two buttons
-    if (completeLogo) completeLogo.src = 'assets/completefinal.png';
+    setCompleteLogo('completefinal.png');
     completeNextBtn.textContent = 'VER REGALO SECRETO';
     if (completeMenuBtn) completeMenuBtn.style.display = '';
     if (finalMessage) {
@@ -2267,6 +2553,12 @@ function showCompleteOverlay(isLast, totalMs = 0) {
       totalTimeEl.textContent = `TIEMPO TOTAL: ${formatTotal(totalMs)}`;
     }
   }
+}
+
+function setCompleteLogo(name) {
+  if (completeLogo) completeLogo.src = `assets/${name}`;
+  const mobileSource = document.getElementById('completeLogoMobile');
+  if (mobileSource) mobileSource.srcset = `${MOBILE_DIR}${name}`;
 }
 
 function hideCompleteOverlay() {
@@ -2531,6 +2823,90 @@ function initParticles() {
   requestAnimationFrame(tick);
 }
 
+const preloadedLevels = new Set();
+const preloadKeep = [];
+function preloadLevelImages(levelIndex) {
+  if (!isSmartphone) return;
+  if (preloadedLevels.has(levelIndex)) return;
+  const list = levelPools[levelIndex];
+  if (!list) return;
+  preloadedLevels.add(levelIndex);
+  const srcs = levelIndex === 0 ? [CARDBACK_SRC, ...list] : list.slice();
+  if (levelBgs[levelIndex]) srcs.push(levelBgs[levelIndex]);
+  srcs.forEach((src) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+    preloadKeep.push(img);
+  });
+}
+
+// Encaja el tablero (10 cartas) en el espacio libre de la pantalla, sin scroll,
+// eligiendo el numero de columnas que da las cartas mas grandes.
+function layoutMobileBoard() {
+  if (!isSmartphone || !board) return;
+  if (document.body.classList.contains('hasMenu')) return;
+  const mainEl = board.parentElement;
+  if (!mainEl) return;
+  const cs = window.getComputedStyle(mainEl);
+  const availW = mainEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const availH = mainEl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  if (availW <= 0 || availH <= 0) return;
+
+  const n = board.children.length || LEVELS;
+  const gap = Math.min(availW, availH) < 340 ? 6 : 10;
+  let best = { cols: 4, size: 0, score: -1 };
+  for (let cols = 2; cols <= 5; cols++) {
+    const rows = Math.ceil(n / cols);
+    const size = Math.floor(Math.min(
+      (availW - gap * (cols - 1)) / cols,
+      (availH - gap * (rows - 1)) / rows
+    ));
+    // Preferimos rejillas completas (5x2 o 2x5) si son casi igual de grandes.
+    const score = size * (n % cols === 0 ? 1.08 : 1);
+    if (score > best.score) best = { cols, size, score };
+  }
+  const size = Math.max(40, Math.min(best.size, 260));
+  board.style.setProperty('--cols', String(best.cols));
+  board.style.setProperty('--cardSize', `${size}px`);
+  board.style.setProperty('--gap', `${gap}px`);
+}
+
+if (isSmartphone) {
+  const relayout = () => window.requestAnimationFrame(layoutMobileBoard);
+  window.addEventListener('resize', relayout);
+  window.addEventListener('orientationchange', () => window.setTimeout(relayout, 250));
+  try { window.visualViewport?.addEventListener('resize', relayout); } catch (_) {}
+  try {
+    const mainEl = board?.parentElement;
+    if (mainEl && 'ResizeObserver' in window) new ResizeObserver(relayout).observe(mainEl);
+  } catch (_) {}
+  try { document.fonts?.ready?.then(relayout); } catch (_) {}
+
+  // Si el navegador bloqueo la musica, la retomamos con el siguiente toque.
+  const resumeMusic = () => {
+    if (!audioUnlocked || document.hidden) return;
+    try {
+      if (document.body.classList.contains('hasMenu')) {
+        if (menuBgm && menuBgm.paused) menuBgm.play().catch(() => {});
+      } else if (playing && gameBgm && gameBgm.src && gameBgm.paused) {
+        gameBgm.play().catch(() => {});
+      }
+    } catch (_) {}
+  };
+  window.addEventListener('touchend', resumeMusic, { passive: true });
+  window.addEventListener('click', resumeMusic, { passive: true });
+
+  // Al salir de la app/pestana, pausamos la musica; al volver, se retoma.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopAllBgm();
+    } else {
+      resumeMusic();
+    }
+  });
+}
+
 async function init() {
   hud.classList.add('isLoading');
   ready = false;
@@ -2543,6 +2919,11 @@ async function init() {
     // v2.1: inventario fijo del ZIP real; cero barridos 001..300 / bg01..60 / audio01..99.
     allImages = STATIC_STORY_IMAGES.slice();
     availableBgs = STATIC_BACKGROUNDS.slice();
+    if (isSmartphone) {
+      // v2.2: en movil usamos las versiones ligeras de assets/mobile/
+      allImages = allImages.map((p) => p.replace('assets/', MOBILE_DIR));
+      availableBgs = availableBgs.map((p) => p.replace('assets/', MOBILE_DIR));
+    }
     successSounds = STATIC_SUCCESS_SOUNDS.slice();
     gameMusicTracks = STATIC_GAME_MUSIC.slice();
 
@@ -2564,7 +2945,7 @@ async function init() {
     if (playBtn) playBtn.disabled = false;
     if (muralBtn) muralBtn.disabled = false;
     if (secretBtn) secretBtn.style.display = 'none';
-    setMenuStatus('MEMORY50 v2.1 · © Disturbing Stories 2026 / Vianda Visual');
+    setMenuStatus('MEMORY50 v2.2 · © Disturbing Stories 2026 / Vianda Visual');
     hud.classList.remove('isLoading');
 
     const bg0 = levelBgs[0];
@@ -2573,6 +2954,7 @@ async function init() {
     // Mobile sigue siendo un contexto bloqueado; no levantamos partículas.
     if (!isSmartphone) initParticles();
     showIntroGate();
+    if (isSmartphone) preloadLevelImages(0);
   } catch (err) {
     console.error(err);
     setMenuStatus('Error cargando recursos.');
