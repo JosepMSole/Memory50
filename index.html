@@ -2,7 +2,11 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#07070c" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>MEMORY50</title>
     <link rel="icon" href="ICO.ico" type="image/x-icon" />
     <link rel="stylesheet" href="styles.css" />
@@ -31,11 +35,6 @@
         <source src="assets/introdisturbinggames.webm" type="video/webm" /></video>
     </div>
 
-    <!-- Desktop-only lock (shown on mobile after INICIAR) -->
-    <div id="desktopOnlyOverlay" class="desktopOnlyOverlay" aria-hidden="true" style="display:none">
-      <img class="desktopOnlyImg" src="assets/EXCLUSIVO_DESKTOP.jpg" alt="Exclusivo Desktop" />
-    </div>
-
     <!-- Floating particles layer -->
     <canvas id="particles" class="particles" aria-hidden="true"></canvas>
     <div class="grunge" aria-hidden="true"></div>
@@ -56,7 +55,7 @@
       <div class="menuVignette" aria-hidden="true"></div>
 
       <div class="menuCard">
-        <img class="logoTitle" src="assets/logomemory50.png" alt="MEMORY50" />
+        <picture><source media="(hover: none) and (pointer: coarse)" srcset="assets/mobile/logomemory50.png" /><img class="logoTitle" src="assets/logomemory50.png" alt="MEMORY50" /></picture>
 
         <div class="menuButtons">
           <button id="playBtn" type="button" class="btn btnBig btnGold" disabled>JUGAR</button>
@@ -142,7 +141,7 @@
         </div>
         <div class="modalBody">
           <ol>
-            <li>Haz clic en dos cartas para GIRARLAS.</li>
+            <li id="howFirstStep">Haz clic en dos cartas para GIRARLAS.</li>
             <li>Si son iguales, se quedan descubiertas.</li>
             <li>Encuentra las 5 parejas para pasar al siguiente nivel.</li>
             <li>Completa los 10 niveles y ¡consigue un regalo exclusivo!</li>
@@ -158,7 +157,7 @@
 
     <header id="hud" class="hud" aria-live="polite">
       <div class="hudLeft">
-        <img class="hudLogo" src="assets/logomemory50.png" alt="MEMORY50" />
+        <picture><source media="(hover: none) and (pointer: coarse)" srcset="assets/mobile/logomemory50.png" /><img class="hudLogo" src="assets/logomemory50.png" alt="MEMORY50" /></picture>
         <div class="meta">
           <span>NIVEL <strong id="levelLabel">1</strong>/10</span>
           <span class="dot">•</span>
@@ -187,7 +186,7 @@
     <div id="completeOverlay" class="completeOverlay" aria-hidden="true">
       <div class="completeBackdrop"></div>
       <div class="completeCard" role="dialog" aria-label="Nivel completado">
-        <img id="completeLogo" class="completeLogo" src="assets/complete.png" alt="Completado" />
+        <picture><source id="completeLogoMobile" media="(hover: none) and (pointer: coarse)" srcset="assets/mobile/complete.png" /><img id="completeLogo" class="completeLogo" src="assets/complete.png" alt="Completado" /></picture>
         <div id="finalMessage" class="finalMessage" style="display:none"></div>
         <div id="totalTime" class="totalTime" style="display:none"></div>
         <div class="completeBtns">

@@ -395,7 +395,7 @@ body.isMobile .menu::before{
   position:absolute;
   inset:0;
   z-index:0;
-  background:center/cover no-repeat url("assets/memory50_framebgmenu.jpg");
+  background:center/cover no-repeat url("assets/mobile/memory50_framebgmenu.jpg");
   transform:scale(1.08);
   filter:contrast(1.05) saturate(1.05);
   animation:mobileMenuBg 6.5s ease-in-out infinite;
@@ -841,7 +841,7 @@ body.isMobile .discoverLine{display:block; width:100%; text-align:center; line-h
   z-index:3;
   opacity:0;
   pointer-events:none;
-  background:center/cover no-repeat url("assets/disturbinggames_frameintroV.jpg");
+  background:center/cover no-repeat url("assets/mobile/disturbinggames_frameintroV.jpg");
   transform:scale(1.06);
   filter:contrast(1.08) saturate(1.05);
 }
@@ -969,7 +969,250 @@ body.isMobile .introMobileFrame.isActive{
 .introStartWrap{display:flex;flex-direction:column;align-items:center;gap:14px}
 .introStartBtn{width:min(320px, 86vw)}
 .introIco{width:min(320px, 86vw);height:auto;image-rendering:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
-.desktopOnlyOverlay{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;touch-action:none}
-.desktopOnlyImg{max-width:100vw;max-height:100vh;object-fit:contain}
 .menuAudio{margin-top:14px;display:flex;justify-content:center}
 .menuAudio .audioControls{background:rgba(0,0,0,.35);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 12px}
+
+
+/* =====================================================================
+   v1.3 - SMARTPHONE / TABLET
+   Todo va bajo body.isMobile (lo pone game.js en dispositivos tactiles),
+   asi que la version desktop no cambia.
+   ===================================================================== */
+
+/* -- Tacto: sin zoom por doble toque, sin resaltado azul, sin menu de "guardar imagen" -- */
+body.isMobile{
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+body.isMobile button,
+body.isMobile a,
+body.isMobile .card{
+  touch-action:manipulation;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+body.isMobile .board,
+body.isMobile .hud,
+body.isMobile .timerWrap{
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+body.isMobile .card img,
+body.isMobile .muralTile img{
+  pointer-events:none;
+  -webkit-user-drag:none;
+}
+
+/* Safari iOS necesita el prefijo para que el giro 3D de las cartas no se vea "a traves" */
+.cardFace{-webkit-backface-visibility:hidden}
+body.isMobile .cardInner{-webkit-transform-style:preserve-3d}
+
+/* -- Pantalla de juego: ocupa exactamente la pantalla, sin scroll -- */
+html:has(body.isMobile:not(.hasMenu)){overscroll-behavior:none}
+body.isMobile:not(.hasMenu){
+  height:100vh;
+  height:100dvh;
+  overflow:hidden;
+  overscroll-behavior:none;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  grid-template-areas:
+    "hud"
+    "status"
+    "main"
+    "timer"
+    "controls";
+  padding:
+    0
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+body.isMobile:not(.hasMenu) > .hud{grid-area:hud;position:relative;padding-top:calc(8px + env(safe-area-inset-top, 0px))}
+body.isMobile:not(.hasMenu) > .status{grid-area:status}
+body.isMobile:not(.hasMenu) > main{
+  grid-area:main;
+  min-height:0;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:8px 10px;
+}
+body.isMobile:not(.hasMenu) > .timerWrap{grid-area:timer}
+body.isMobile:not(.hasMenu) > .bottomControls{
+  grid-area:controls;
+  position:static;
+  padding:6px 10px 10px;
+}
+
+body.isMobile .hud{padding:8px 12px}
+body.isMobile .hudLogo{width:min(220px, 52vw)}
+body.isMobile .hudLeft .meta{margin-top:2px;font-size:15px}
+body.isMobile .status{padding:4px 10px 0;font-size:14px;min-height:0}
+
+/* Tablero: tamano de carta calculado por game.js para que quepa todo */
+body.isMobile .board{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-content:center;
+  gap:var(--gap, 8px);
+  width:calc(var(--cols, 4) * var(--cardSize, 80px) + (var(--cols, 4) - 1) * var(--gap, 8px));
+  max-width:100%;
+  margin:0 auto;
+}
+body.isMobile .card{
+  flex:0 0 auto;
+  width:var(--cardSize, 80px);
+  height:var(--cardSize, 80px);
+  aspect-ratio:auto;
+}
+body.isMobile{--cardRadius:12px}
+
+/* Version movil de las imagenes del reverso */
+body.isMobile .cardFront{
+  background:
+    radial-gradient(circle at 30% 20%, rgba(165,255,251,.22), transparent 45%),
+    radial-gradient(circle at 80% 75%, rgba(255,77,109,.18), transparent 42%),
+    url('assets/mobile/cardback.jpg') center/cover no-repeat;
+}
+
+/* Brillo al hacer pareja: igual de visible, pero mas ligero para el movil */
+body.isMobile .card.matchGlow .cardFace{animation:matchGlowMobile 1s ease-out}
+@keyframes matchGlowMobile{
+  0%{box-shadow:0 0 0 0 rgba(165,255,251,0)}
+  18%{box-shadow:0 0 0 4px rgba(165,255,251,1), 0 0 34px 10px rgba(110,168,254,.9)}
+  70%{box-shadow:0 0 0 3px rgba(110,168,254,1), 0 0 26px 8px rgba(165,255,251,.6)}
+  100%{box-shadow:0 0 0 0 rgba(165,255,251,0)}
+}
+
+/* Cronometro + botones inferiores */
+body.isMobile .timerWrap{padding:2px 10px}
+body.isMobile .timer{font-size:clamp(24px, 7vw, 38px);padding:4px 14px;border-radius:14px}
+body.isMobile .bottomControls .btn{
+  min-height:44px;
+  min-width:120px;
+  font-size:15px;
+}
+
+/* El hover se queda "pegado" tras un toque: lo neutralizamos en tactil */
+body.isMobile .btn:hover{background:rgba(17,18,37,.92)}
+body.isMobile .btnGold,
+body.isMobile .btnGold:hover{background:linear-gradient(180deg, rgba(255,215,92,.98), rgba(214,149,18,.98))}
+body.isMobile .btnBlue,
+body.isMobile .btnBlue:hover{background:linear-gradient(180deg, rgba(78,172,255,.98), rgba(30,86,240,.98))}
+body.isMobile .muralTile:not(.isLocked):hover{transform:none;box-shadow:none}
+body.isMobile .btn:active,
+body.isMobile .muralTile:active{filter:brightness(1.15)}
+
+/* -- Movil en horizontal (pantalla baja): todo en una fila arriba y el tablero debajo -- */
+@media (orientation:landscape) and (max-height:560px){
+  body.isMobile:not(.hasMenu){
+    grid-template-columns:minmax(0,1fr) auto auto;
+    grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:
+      "hud timer controls"
+      "main main main";
+    padding-top:env(safe-area-inset-top, 0px);
+  }
+  body.isMobile:not(.hasMenu) > .status{display:none}
+  body.isMobile:not(.hasMenu) > .hud{padding:6px 10px;border-bottom:0;background:transparent;backdrop-filter:none}
+  body.isMobile .hudLeft{flex-direction:row;justify-content:flex-start;gap:12px}
+  body.isMobile .hudLogo{width:auto;height:34px}
+  body.isMobile .hudLeft .meta{margin-top:0;font-size:14px;flex-wrap:nowrap;white-space:nowrap}
+  body.isMobile:not(.hasMenu) > .timerWrap{padding:6px 6px;align-items:center}
+  body.isMobile .timer{font-size:22px;padding:4px 10px}
+  body.isMobile:not(.hasMenu) > .bottomControls{padding:6px 10px 6px 4px;align-items:center}
+  body.isMobile .bottomControls .btn{min-width:0;min-height:40px;font-size:13px}
+  body.isMobile:not(.hasMenu) > main{padding:4px 10px 8px}
+  body.isMobile:not(.hasMenu)::before{filter:saturate(1.02) contrast(1.08) brightness(.46)}
+}
+
+/* -- Menu: siempre cabe (con scroll si la pantalla es muy baja) -- */
+body.isMobile .menu{
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  align-items:safe center;
+  padding:
+    calc(16px + env(safe-area-inset-top, 0px))
+    calc(14px + env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(14px + env(safe-area-inset-left, 0px));
+}
+body.isMobile .menu::before{position:fixed}
+body.isMobile .menuVignette{position:fixed}
+body.isMobile .menuCard{padding:16px;width:min(480px, 100%);flex-shrink:0;margin:auto 0}
+body.isMobile .menuButtons{gap:10px}
+body.isMobile .menuButtons .btnBig{min-height:50px;font-size:17px;padding:12px 14px}
+body.isMobile .menuStatus{font-size:11px;letter-spacing:.8px}
+@media (orientation:landscape) and (max-height:560px){
+  body.isMobile .logoTitle{width:min(300px, 60%)}
+  body.isMobile .menuButtons{display:grid;grid-template-columns:1fr 1fr}
+  body.isMobile .menuButtons .discoverLink{grid-column:1 / -1}
+  body.isMobile .menuButtons .discoverLine{display:inline;width:auto}
+  body.isMobile .menuButtons .discoverLink{flex-direction:row;gap:6px}
+}
+
+/* iOS no permite cambiar el volumen desde la web: dejamos solo el boton de silencio */
+body.isIOS .volumeSlider{display:none}
+body.isMobile .audioIcon{width:46px;height:42px;font-size:18px}
+body.isMobile .volumeSlider{height:32px}
+
+/* -- Ventanas (Como jugar, Mural, Regalo) -- */
+body.isMobile .modal{
+  padding:
+    calc(12px + env(safe-area-inset-top, 0px))
+    calc(12px + env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
+    calc(12px + env(safe-area-inset-left, 0px));
+}
+body.isMobile .modalCard{
+  max-height:100%;
+  display:flex;
+  flex-direction:column;
+  padding:12px;
+}
+body.isMobile .modalBody{
+  max-height:none;
+  flex:1 1 auto;
+  min-height:0;
+  overscroll-behavior:contain;
+}
+body.isMobile .iconBtn{width:44px;height:44px}
+body.isMobile .modalFooter .btn{min-height:46px;min-width:140px}
+body.isMobile .muralGrid{gap:6px}
+body.isMobile .muralTile{border-radius:10px}
+body.isMobile .muralTile .lockTag{font-size:7px;letter-spacing:.4px;padding:3px 2px;text-align:center}
+@media (orientation:landscape) and (max-height:560px){
+  body.isMobile .muralGrid{grid-template-columns:repeat(10, minmax(0, 1fr))}
+}
+
+/* -- Pantalla de nivel completado -- */
+body.isMobile .completeOverlay{
+  padding:
+    calc(12px + env(safe-area-inset-top, 0px))
+    calc(12px + env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
+    calc(12px + env(safe-area-inset-left, 0px));
+}
+body.isMobile .completeCard{
+  max-height:100%;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  padding:16px 14px 14px;
+}
+body.isMobile .completeBtns{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+body.isMobile .completeBtn{min-height:50px}
+body.isMobile .finalMessage{font-size:15px}
+@media (orientation:landscape) and (max-height:560px){
+  body.isMobile .completeLogo{width:min(300px, 60%)}
+}
+@media (orientation:landscape) and (max-height:560px){
+  body.isMobile .menuButtons #howBtn:has(+ #secretBtn[style*="none"]){grid-column:1 / -1}
+}

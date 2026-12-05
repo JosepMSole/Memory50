@@ -16,7 +16,6 @@ const introStartBtn = document.getElementById('introStartBtn');
 const introVideo = document.getElementById('introVideo');
 const introMobileFrame = document.getElementById('introMobileFrame');
 const introHint = document.getElementById('introHint');
-const desktopOnlyOverlay = document.getElementById('desktopOnlyOverlay');
 
 // Menu background video
 const menuVideo = document.getElementById('menuVideo');
@@ -64,24 +63,60 @@ const SECRET_GIFT_LINK = 'https://www.disturbingstories.com/050_nk64.html';
 // ---------------------------
 // Device detection (smartphone)
 // ---------------------------
-function detectSmartphone() {
-  // Heuristica simple y estable: pantalla pequena + puntero "coarse".
-  // Evitamos depender solo del userAgent.
+function detectIOS() {
   try {
-    const small = window.matchMedia('(max-width: 900px)').matches;
-    const coarse = window.matchMedia('(pointer: coarse)').matches;
-    const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    // Fallback por userAgent (algunos navegadores reportan mal pointer/coarse)
-    const ua = (navigator.userAgent || '').toLowerCase();
-    const uaMobile = /(iphone|ipod|android|mobile|windows phone)/.test(ua);
-    return (small && (coarse || touch || uaMobile));
+    const ua = navigator.userAgent || '';
+    // iPadOS se presenta como "Macintosh" pero con pantalla tactil.
+    return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   } catch (_) {
     return false;
   }
 }
 
+function detectSmartphone() {
+  // v1.3: "movil" = cualquier dispositivo cuyo puntero principal es el dedo
+  // (moviles y tablets, en vertical u horizontal), sin depender del ancho.
+  // Un portatil con pantalla tactil sigue contando como desktop (su puntero principal es el raton).
+  try {
+    const touchPrimary = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    const ua = (navigator.userAgent || '').toLowerCase();
+    const uaMobile = /(iphone|ipod|ipad|android|mobile|windows phone)/.test(ua);
+    return touchPrimary || uaMobile || detectIOS();
+  } catch (_) {
+    return false;
+  }
+}
+
+const isIOS = detectIOS();
 const isSmartphone = detectSmartphone();
 try { document.body.classList.toggle('isMobile', isSmartphone); } catch (_) {}
+try { document.body.classList.toggle('isIOS', isIOS); } catch (_) {}
+
+// Assets: en movil usamos versiones ligeras de /assets/mobile (si existen).
+const MOBILE_DIR = 'assets/mobile/';
+const CARDBACK_SRC = isSmartphone ? `${MOBILE_DIR}cardback.jpg` : 'assets/cardback.jpg';
+function uiAsset(name) {
+  return isSmartphone ? `${MOBILE_DIR}${name}` : `assets/${name}`;
+}
+
+// Movil: no descargamos los videos de intro/menu (no se usan y pesan varios MB).
+if (isSmartphone) {
+  ['introVideo', 'menuVideo'].forEach((id) => {
+    try {
+      const v = document.getElementById(id);
+      if (!v) return;
+      v.removeAttribute('autoplay');
+      v.preload = 'none';
+      v.querySelectorAll('source').forEach((s) => s.remove());
+      v.removeAttribute('src');
+      v.load();
+    } catch (_) {}
+  });
+  try {
+    const step = document.getElementById('howFirstStep');
+    if (step) step.textContent = 'Toca dos cartas para GIRARLAS.';
+  } catch (_) {}
+}
 
 // Copy adjustments for smartphone vs desktop UI
 try {
@@ -333,7 +368,7 @@ function renderMural(pool) {
     const img = document.createElement('img');
     img.alt = isUnlocked ? `Imagen ${code}` : 'Bloqueado';
     img.loading = 'lazy';
-    img.src = isUnlocked ? src : 'assets/cardback.jpg';
+    img.src = isUnlocked ? src : CARDBACK_SRC;
     tile.appendChild(img);
 
     const badge = document.createElement('div');
@@ -428,6 +463,8 @@ let gameRunTrack = null;
 function applyVolumeTo(audio) {
   if (!audio) return;
   audio.volume = isMuted ? 0 : masterVolume;
+  // iOS ignora .volume: en movil silenciamos tambien con .muted
+  if (isSmartphone) audio.muted = isMuted || masterVolume === 0;
 }
 
 function updateMuteIcon() {
@@ -667,23 +704,20 @@ function startIntroPlayback() {
   // Smartphone: no reproducimos el videointro.
   // El objetivo es: 1) desbloquear audio con el gesto del usuario, 2) avanzar SIEMPRE al menú.
   if (isSmartphone) {
-    // v1.1: La app es EXCLUSIVA PARA DESKTOP.
-    // Tras pulsar INICIAR en un dispositivo mobile, mostramos una imagen a pantalla completa
-    // y bloqueamos cualquier interaccion.
-    tryStartAudio();
-    stopAllBgm();
-    try { introVideo?.pause(); } catch (_) {}
-    try { menuVideo?.pause(); } catch (_) {}
-    try { introGate?.style && (introGate.style.display = 'none'); } catch (_) {}
-    try {
-      if (desktopOnlyOverlay) {
-        desktopOnlyOverlay.style.display = 'flex';
-        desktopOnlyOverlay.setAttribute('aria-hidden', 'false');
-        // impedir scroll/gestos
-        document.documentElement.style.overflow = 'hidden';
-        document.body.style.overflow = 'hidden';
-      }
-    } catch (_) {}
+    // v1.3: en movil no hay video de intro. Mostramos la imagen de intro animada (2s)
+    // y pasamos al menu. Este toque desbloquea el audio: arrancamos ya la musica del menu
+    // dentro del gesto (iOS/Android solo permiten play() durante un toque).
+    audioUnlocked = true;
+    try { gameBgm?.pause(); } catch (_) {}
+    playMenuMusic();
+    try { introGate?.classList.add('isPlaying'); } catch (_) {}
+    try { introMobileFrame?.classList.add('isActive'); } catch (_) {}
+    window.setTimeout(() => {
+      try { introMobileFrame?.classList.remove('isActive'); } catch (_) {}
+      try { introGate?.classList.remove('isPlaying'); } catch (_) {}
+      hideIntroGate();
+      showMenu();
+    }, 2000);
     return;
   }
 
@@ -790,6 +824,8 @@ function hideMenu() {
   // Pause menu music/video when playing
   try { menuBgm?.pause(); } catch (_) {}
   try { menuVideo?.pause(); } catch (_) {}
+
+  layoutMobileBoard();
 }
 
 function updateHud() {
@@ -856,6 +892,9 @@ function startLevel(levelIndex) {
   } else {
     document.documentElement.style.setProperty('--levelBg', 'none');
   }
+
+  layoutMobileBoard();
+  if (isSmartphone) preloadLevelImages(levelIndex + 1);
 }
 
 function showCompleteOverlay(isLast, totalMs = 0) {
@@ -864,7 +903,7 @@ function showCompleteOverlay(isLast, totalMs = 0) {
   completeOverlay.setAttribute('aria-hidden', 'false');
 
   // Default (non-final) visuals
-  if (completeLogo) completeLogo.src = 'assets/complete.png';
+  setCompleteLogo('complete.png');
   if (finalMessage) finalMessage.style.display = 'none';
   if (totalTimeEl) totalTimeEl.style.display = 'none';
   if (completeMenuBtn) completeMenuBtn.style.display = 'none';
@@ -876,7 +915,7 @@ function showCompleteOverlay(isLast, totalMs = 0) {
     completeNextBtn.textContent = 'SIGUIENTE NIVEL';
   } else {
     // FINAL: different logo + message + total time + two buttons
-    if (completeLogo) completeLogo.src = 'assets/completefinal.png';
+    setCompleteLogo('completefinal.png');
     completeNextBtn.textContent = 'VER REGALO SECRETO';
     if (completeMenuBtn) completeMenuBtn.style.display = '';
     if (finalMessage) {
@@ -891,6 +930,12 @@ function showCompleteOverlay(isLast, totalMs = 0) {
       totalTimeEl.textContent = `TIEMPO TOTAL: ${formatTotal(totalMs)}`;
     }
   }
+}
+
+function setCompleteLogo(name) {
+  if (completeLogo) completeLogo.src = `assets/${name}`;
+  const mobileSource = document.getElementById('completeLogoMobile');
+  if (mobileSource) mobileSource.srcset = `${MOBILE_DIR}${name}`;
 }
 
 function hideCompleteOverlay() {
@@ -1166,6 +1211,221 @@ function initParticles() {
   window.requestAnimationFrame(tick);
 }
 
+// ---------------------------------------------------------------------
+// Smartphone / tablet (v1.3)
+// ---------------------------------------------------------------------
+function withTimeout(promise, ms, fallback) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => window.setTimeout(() => resolve(fallback), ms)),
+  ]);
+}
+
+// Comprueba si existe un archivo sin descargarlo entero.
+// Nota: en iOS los <audio> no cargan nada hasta que hay un toque, asi que la deteccion
+// de desktop (esperar "canplaythrough") se quedaria colgada para siempre.
+async function urlExists(url, isImage) {
+  try {
+    const res = await withTimeout(fetch(url, { method: 'HEAD', cache: 'no-cache' }), 5000, null);
+    if (res) return res.ok;
+  } catch (_) {
+    // fetch no disponible (p.ej. file://): probamos como imagen
+  }
+  if (!isImage) return false;
+  return withTimeout(loadImage(url).then(() => true, () => false), 5000, false);
+}
+
+async function filterExisting(urls, isImage, limit = Infinity, concurrency = 10) {
+  const ok = new Array(urls.length).fill(false);
+  let idx = 0;
+  let count = 0;
+  async function worker() {
+    while (idx < urls.length && count < limit) {
+      const i = idx++;
+      // eslint-disable-next-line no-await-in-loop
+      if (await urlExists(urls[i], isImage)) {
+        ok[i] = true;
+        count += 1;
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+  return urls.filter((_, i) => ok[i]).slice(0, limit);
+}
+
+async function loadMobileManifest() {
+  try {
+    const res = await withTimeout(fetch(`${MOBILE_DIR}manifest.json`, { cache: 'no-cache' }), 6000, null);
+    if (!res || !res.ok) return null;
+    const m = await res.json();
+    if (!m || !Array.isArray(m.cards) || m.cards.length < 2) return null;
+    return m;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function initMobile() {
+  try {
+    if (particlesCanvas) particlesCanvas.style.display = 'none';
+  } catch (_) {}
+
+  try {
+    const manifest = await loadMobileManifest();
+    if (manifest) {
+      // Rapido: la lista de archivos viene en assets/mobile/manifest.json
+      allImages = manifest.cards.map((code) => `${MOBILE_DIR}${code}.jpg`);
+      availableBgs = (manifest.backgrounds || []).map((f) => `${MOBILE_DIR}${f}`);
+      successSounds = (manifest.success || []).map((f) => `assets/${f}`);
+      gameMusicTracks = (manifest.music || []).map((f) => `assets/${f}`);
+    } else {
+      // Sin manifest: buscamos los archivos originales igual que en desktop (sin colgarse en iOS).
+      const imgs = [];
+      for (let i = 1; i <= DETECT_RANGE; i++) imgs.push(`assets/${pad3(i)}.jpg`);
+      const bgs = [];
+      for (let i = 1; i <= BG_RANGE; i++) bgs.push(`assets/bg${pad2(i)}.jpg`);
+      const sfx = [];
+      for (let i = 1; i <= 20; i++) sfx.push(`assets/exito${pad2(i)}.mp3`);
+      const mus = [];
+      for (let i = 1; i <= 20; i++) mus.push(`assets/music${i}.mp3`, `assets/music${pad2(i)}.mp3`);
+      [allImages, availableBgs, successSounds, gameMusicTracks] = await Promise.all([
+        filterExisting(imgs, true, MAX_IMAGES),
+        filterExisting(bgs, true),
+        filterExisting(sfx, false),
+        filterExisting(Array.from(new Set(mus)), false),
+      ]);
+    }
+
+    if (allImages.length < 2) {
+      setMenuStatus('No se encontraron imágenes.');
+      hud.classList.remove('isLoading');
+      showIntroGate();
+      return;
+    }
+
+    // Misma logica que desktop: 50 imagenes al azar, 050 siempre en el nivel 10.
+    const img050 = allImages.find((s) => codeFromSrc(s) === '050') || null;
+    const others = allImages.filter((s) => codeFromSrc(s) !== '050');
+    const base = shuffle(others).slice(0, Math.min(MAX_IMAGES - (img050 ? 1 : 0), others.length));
+    gamePool = img050 ? [...base, img050] : base.slice(0, Math.min(MAX_IMAGES, base.length));
+    unlockedSet = new Set();
+    completedAll = false;
+    playing = false;
+    levelPools = chunk(gamePool.slice(0, LEVELS * PAIRS_PER_LEVEL), PAIRS_PER_LEVEL);
+
+    if (availableBgs.length) {
+      const shuffled = shuffle(availableBgs);
+      levelBgs = Array.from({ length: LEVELS }, (_, i) =>
+        shuffled[i] || availableBgs[Math.floor(Math.random() * availableBgs.length)]
+      );
+    } else {
+      levelBgs = Array.from({ length: LEVELS }, () => null);
+    }
+    const bg0 = levelBgs[0];
+    if (bg0) document.documentElement.style.setProperty('--levelBg', `url('${bg0}')`);
+
+    ready = true;
+    if (playBtn) playBtn.disabled = false;
+    if (muralBtn) muralBtn.disabled = false;
+    if (secretBtn) secretBtn.style.display = isCompletedAll() ? '' : 'none';
+    setMenuStatus('© Disturbing Stories 2026 / Vianda Visual / disturbingstories.com/games');
+    hud.classList.remove('isLoading');
+    showIntroGate();
+
+    // Precarga del primer nivel (y el reverso) para que las cartas giren al instante.
+    preloadLevelImages(0);
+  } catch (err) {
+    console.error(err);
+    setMenuStatus('Error cargando recursos.');
+    hud.classList.remove('isLoading');
+    showIntroGate();
+  }
+}
+
+const preloadedLevels = new Set();
+const preloadKeep = [];
+function preloadLevelImages(levelIndex) {
+  if (!isSmartphone) return;
+  if (preloadedLevels.has(levelIndex)) return;
+  const list = levelPools[levelIndex];
+  if (!list) return;
+  preloadedLevels.add(levelIndex);
+  const srcs = levelIndex === 0 ? [CARDBACK_SRC, ...list] : list.slice();
+  if (levelBgs[levelIndex]) srcs.push(levelBgs[levelIndex]);
+  srcs.forEach((src) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+    preloadKeep.push(img);
+  });
+}
+
+// Encaja el tablero (10 cartas) en el espacio libre de la pantalla, sin scroll,
+// eligiendo el numero de columnas que da las cartas mas grandes.
+function layoutMobileBoard() {
+  if (!isSmartphone || !board) return;
+  if (document.body.classList.contains('hasMenu')) return;
+  const mainEl = board.parentElement;
+  if (!mainEl) return;
+  const cs = window.getComputedStyle(mainEl);
+  const availW = mainEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const availH = mainEl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  if (availW <= 0 || availH <= 0) return;
+
+  const n = board.children.length || LEVELS;
+  const gap = Math.min(availW, availH) < 340 ? 6 : 10;
+  let best = { cols: 4, size: 0, score: -1 };
+  for (let cols = 2; cols <= 5; cols++) {
+    const rows = Math.ceil(n / cols);
+    const size = Math.floor(Math.min(
+      (availW - gap * (cols - 1)) / cols,
+      (availH - gap * (rows - 1)) / rows
+    ));
+    // Preferimos rejillas completas (5x2 o 2x5) si son casi igual de grandes.
+    const score = size * (n % cols === 0 ? 1.08 : 1);
+    if (score > best.score) best = { cols, size, score };
+  }
+  const size = Math.max(40, Math.min(best.size, 260));
+  board.style.setProperty('--cols', String(best.cols));
+  board.style.setProperty('--cardSize', `${size}px`);
+  board.style.setProperty('--gap', `${gap}px`);
+}
+
+if (isSmartphone) {
+  const relayout = () => window.requestAnimationFrame(layoutMobileBoard);
+  window.addEventListener('resize', relayout);
+  window.addEventListener('orientationchange', () => window.setTimeout(relayout, 250));
+  try { window.visualViewport?.addEventListener('resize', relayout); } catch (_) {}
+  try {
+    const mainEl = board?.parentElement;
+    if (mainEl && 'ResizeObserver' in window) new ResizeObserver(relayout).observe(mainEl);
+  } catch (_) {}
+  try { document.fonts?.ready?.then(relayout); } catch (_) {}
+
+  // Si el navegador bloqueo la musica, la retomamos con el siguiente toque.
+  const resumeMusic = () => {
+    if (!audioUnlocked || document.hidden) return;
+    try {
+      if (document.body.classList.contains('hasMenu')) {
+        if (menuBgm && menuBgm.paused) menuBgm.play().catch(() => {});
+      } else if (playing && gameBgm && gameBgm.src && gameBgm.paused) {
+        gameBgm.play().catch(() => {});
+      }
+    } catch (_) {}
+  };
+  window.addEventListener('touchend', resumeMusic, { passive: true });
+  window.addEventListener('click', resumeMusic, { passive: true });
+
+  // Al salir de la app/pestana, pausamos la musica; al volver, se retoma.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopAllBgm();
+    } else {
+      resumeMusic();
+    }
+  });
+}
+
 async function init() {
   hud.classList.add('isLoading');
   ready = false;
@@ -1190,81 +1450,8 @@ async function init() {
   // still run; missing images will simply fail to render.
   // ---------------------------------------------------------------------
   if (isSmartphone) {
-    try {
-      // Mobile: avoid scanning hundreds of filenames, BUT still avoid broken images.
-      // We only probe the standard pack (001..050 + bg01..bg10 + sfx/music ranges).
-      const probeExists = (url) =>
-        new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => resolve(true);
-          img.onerror = () => resolve(false);
-          img.src = url;
-        });
-
-      const detectPack = async (makeUrl, count) => {
-        const out = [];
-        // Small batches to keep iOS/Safari happy.
-        const BATCH = 6;
-        for (let i = 0; i < count; i += BATCH) {
-          const batch = [];
-          for (let j = 0; j < BATCH && i + j < count; j++) {
-            const url = makeUrl(i + j);
-            batch.push(
-              probeExists(url).then((ok) => {
-                if (ok) out.push(url);
-              })
-            );
-          }
-          // eslint-disable-next-line no-await-in-loop
-          await Promise.all(batch);
-        }
-        return out;
-      };
-
-      allImages = await detectPack((idx) => `assets/${pad3(idx + 1)}.jpg`, MAX_IMAGES);
-      availableBgs = await detectPack((idx) => `assets/bg${pad2(idx + 1)}.jpg`, LEVELS);
-
-      // Success sounds + game music: keep the detection lightweight as well.
-      successSounds = await detectSuccessSounds();
-      gameMusicTracks = await detectGameMusicTracks();
-
-      // Prepare pool & level chunks.
-      const img050 = allImages.find((s) => codeFromSrc(s) === '050') || null;
-      const others = allImages.filter((s) => codeFromSrc(s) !== '050');
-      const base = others.slice(0, Math.min(MAX_IMAGES - (img050 ? 1 : 0), others.length));
-      gamePool = img050 ? [...base, img050] : base.slice(0, Math.min(MAX_IMAGES, base.length));
-      unlockedSet = new Set();
-      completedAll = false;
-      playing = false;
-      levelPools = chunk(gamePool.slice(0, LEVELS * PAIRS_PER_LEVEL), PAIRS_PER_LEVEL);
-
-      // Set level backgrounds, but don't validate existence (avoid loads).
-      levelBgs = availableBgs.slice(0, LEVELS);
-      const bg0 = levelBgs[0];
-      if (bg0) document.documentElement.style.setProperty('--levelBg', `url('${bg0}')`);
-
-      ready = true;
-      if (playBtn) playBtn.disabled = false;
-      if (muralBtn) muralBtn.disabled = false;
-      if (secretBtn) secretBtn.style.display = isCompletedAll() ? '' : 'none';
-      setMenuStatus('© Disturbing Stories 2026 / Vianda Visual / disturbingstories.com/games');
-      hud.classList.remove('isLoading');
-
-      // Disable particles on smartphone (performance).
-      try {
-        if (particlesCanvas) particlesCanvas.style.display = 'none';
-      } catch (_) {}
-
-      // Show intro gate immediately.
-      showIntroGate();
-      return;
-    } catch (err) {
-      console.error(err);
-      setMenuStatus('Error cargando recursos.');
-      hud.classList.remove('isLoading');
-      showIntroGate();
-      return;
-    }
+    await initMobile();
+    return;
   }
 
   try {
